@@ -1,30 +1,32 @@
-"""Legacy formatting helper.
+"""Legacy formatting helper - DEPRECATED.
 
-This script simulates an older formatting approach that only
-prints which files *should* be formatted but does not
-actually change them. It is kept to give the maintainer a
-sense of historical baggage that may or may not be removed
-or integrated.
+This script is deprecated in favor of the unified formatting workflow.
+Please use scripts/format.py instead:
+
+    python scripts/format.py          # Format all Python files
+    python scripts/format.py --check  # Check formatting without changes
+
+This script is kept for reference but its functionality (listing files
+that would be formatted) is now handled by 'python scripts/format.py --check'.
 """
 
-import os
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def find_python_files(base: Path):
-    for root, _dirs, files in os.walk(base):
-        for name in files:
-            if name.endswith(".py"):
-                yield Path(root) / name
-
-
 def main() -> int:
-    app_dir = ROOT / "app"
-    for path in find_python_files(app_dir):
-        print("WOULD FORMAT:", path)
-    return 0
+    """Run format check mode to show what would be formatted."""
+    print("=" * 60)
+    print("NOTE: legacy_format.py is deprecated.")
+    print("Use 'python scripts/format.py --check' instead.")
+    print("=" * 60)
+    print()
+
+    format_script = ROOT / "scripts" / "format.py"
+    return subprocess.call([sys.executable, str(format_script), "--check"])
 
 
 if __name__ == "__main__":  # pragma: no cover
