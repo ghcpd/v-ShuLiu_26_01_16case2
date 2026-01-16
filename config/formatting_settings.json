@@ -1,5 +1,6 @@
 {
   "style_tool": "black",
   "line_length": 88,
-  "note": "This file is intentionally not wired into any script yet. Part of the task is to design a coherent formatting workflow and decide how configuration should be organized."
+  "config_source": "pyproject.toml",
+  "note": "Primary formatting configuration lives in pyproject.toml. This JSON remains for legacy tooling and is read by scripts/format_all.py when present."
 }
