@@ -2,9 +2,8 @@
 
 This script simulates an older formatting approach that only
 prints which files *should* be formatted but does not
-actually change them. It is kept to give the maintainer a
-sense of historical baggage that may or may not be removed
-or integrated.
+actually change them. Prefer scripts/format_all.py for real
+formatting.
 """
 
 import os
