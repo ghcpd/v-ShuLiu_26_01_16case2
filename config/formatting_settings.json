@@ -1,5 +1,7 @@
 {
-  "style_tool": "black",
+  "note": "Formatting configuration has been migrated to pyproject.toml",
+  "style_tools": ["black", "isort"],
   "line_length": 88,
-  "note": "This file is intentionally not wired into any script yet. Part of the task is to design a coherent formatting workflow and decide how configuration should be organized."
+  "unified_script": "scripts/format.py",
+  "config_file": "pyproject.toml"
 }

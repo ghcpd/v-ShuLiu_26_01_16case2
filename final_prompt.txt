@@ -1,0 +1,110 @@
+1. Role & Objective
+You are an expert Python developer and tooling engineer. Your objective is to normalize code formatting in a small Python repository and introduce a single, coherent, and reproducible formatting workflow, without changing any business semantics or breaking existing behavior.
+
+2. Inputs & Context
+You are given a small but realistic Python repository under TASK_ROOT with the following structure:
+- TASK_ROOT/app/ (__init__.py, main.py, reporting.py)
+- TASK_ROOT/config/ (formatting_settings.json)
+- TASK_ROOT/scripts/ (format_all.py, legacy_format.py)
+- TASK_ROOT/tests/ (__init__.py, test_baseline_report.py)
+- TASK_ROOT/run_tests.py (unified test entry script)
+
+Repository behavior and existing facts:
+- app/main.py exposes a public function run(date_str: str) -> str that returns a JSON report for a given date (YYYY-MM-DD). Internally it calls reporting.build_daily_report. The logic is correct but the style is inconsistent (spacing, imports, minor formatting).
+- app/reporting.py aggregates data by date and category. Numeric behavior (totals and per-category sums) is already correct but spacing/quoting and general formatting are messy.
+- config/formatting_settings.json currently sketches a Black configuration but is not consistently used by any script.
+- scripts/format_all.py runs Black only on app/ and ignores config/, tests/, and scripts/. It also mixes responsibilities (formatting and lint-like checks).
+- scripts/legacy_format.py only prints which files would be formatted and does not actually modify files.
+- tests/test_baseline_report.py checks, at minimum, the total amount and parts of the JSON structure returned by app.main.run.
+- run_tests.py is a unified test entry script that:
+  - Must be runnable from TASK_ROOT as: python run_tests.py
+  - Automatically discovers and runs tests under tests/
+  - Prefers pytest when it can be imported, otherwise falls back to unittest
+  - Uses the process exit code strictly: 0 means all tests passed, non-zero means failures or errors
+
+Business behavior is considered correct: for a given input date, the JSON produced by app.main.run must retain the same fields, totals, and per-category values as in the baseline.
+
+Target environment and constraints:
+- OS: Windows 10 or later
+- Python: 3.8 or later
+- Dependencies: Besides common testing/tooling dependencies (pytest, coverage, black, isort, flake8, ruff, etc.), avoid heavyweight or obscure libraries.
+
+3. Step-by-Step Instructions
+Follow these steps in order, ensuring the entire task can be completed in a single pass without follow-up interaction:
+
+(1) Baseline understanding and safety
+- Inspect app/main.py, app/reporting.py, config/formatting_settings.json, scripts/format_all.py, scripts/legacy_format.py, tests/test_baseline_report.py, and run_tests.py.
+- From this inspection, infer the current behavior and verify mentally that business logic (especially aggregation and JSON structure in run) is correct and must remain unchanged.
+
+(2) Normalize formatting in app/
+- Reformat app/main.py and app/reporting.py to be clean, consistent, and idiomatic Python (PEP 8 style), as if formatted by Black and, where applicable, isort.
+- Normalize imports (one per line, sorted, no unused imports), spacing, line breaks, and quoting, but do not change the control flow, data structures, or observable behavior.
+- Preserve the public API: app.main.run(date_str: str) must continue to exist with the same signature and return type (JSON string), and must still delegate to reporting.build_daily_report internally.
+- Keep reporting.build_daily_report’s behavior exactly the same: same aggregation logic, same numeric results, same output schema.
+
+(3) Design a unified formatting workflow
+- Introduce a single, clear entry point under scripts/ (for example, scripts/format.py) that becomes the canonical way to format the entire codebase.
+- This unified script should:
+  - Be runnable as: python scripts/format.py from TASK_ROOT.
+  - Apply formatting to at least app/, tests/, scripts/, and run_tests.py.
+  - Use standard tools such as Black and isort (and optionally others like ruff or flake8 only as checks), without introducing non-standard or heavyweight dependencies.
+  - Optionally support a "check" mode (e.g., --check) that verifies formatting without modifying files and returns a non-zero exit code when changes are needed.
+- Decide how to integrate or supersede the existing scripts/format_all.py and scripts/legacy_format.py:
+  - You may keep them as legacy helpers, update them to call the new unified workflow, or deprecate them in favor of the new script.
+  - Regardless of approach, the new unified formatting script must be the clearly documented, single source of truth for formatting.
+
+(4) Centralize and update formatting configuration
+- Reuse or replace config/formatting_settings.json as needed, but ensure that actual tool configuration is coherent and consistent.
+- Prefer a modern, centralized configuration file such as pyproject.toml for tools like Black, isort, pytest, and coverage, while keeping formatting_settings.json as a small metadata or documentation file if desired.
+- Ensure the chosen configuration reflects a reasonable line length (e.g., 88) and any other necessary options for Black and isort.
+- Make sure the unified formatting script actually honors this configuration (e.g., by relying on tool defaults that read pyproject.toml).
+
+(5) Keep run_tests.py contract intact
+- You may refactor run_tests.py for clarity or style (e.g., cleaner functions, better structure), but you must preserve its contract:
+  - It remains runnable with python run_tests.py from TASK_ROOT.
+  - It discovers and runs all tests under tests/.
+  - It prefers pytest if importable, otherwise falls back to unittest.
+  - It exits with code 0 only when all tests pass; any failures or errors must result in a non-zero exit code.
+- Do not delete or completely rewrite run_tests.py; only refactor within these constraints.
+
+(6) Ensure tests continue to pass
+- After refactoring and formatting, ensure that tests/test_baseline_report.py would still pass when run via run_tests.py under the intended environment.
+- Maintain backward compatibility of the JSON produced by app.main.run for a given input date: same top-level keys, same totals, same per-category values, and same basic structure.
+
+(7) Optional: coverage and quality tooling
+- If you define coverage configuration (for example, via pyproject.toml or a coverage config), make sure it reasonably targets app/ while excluding infrastructure-only files such as tests/ and scripts/ when appropriate.
+- Optionally provide commands/notes for running coverage (e.g., python -m coverage run -m pytest and python -m coverage report), but do not require any interactive steps.
+
+4. Output Specification
+In a single response, produce:
+- The final, fully updated versions (as complete code listings) of any files you changed or added, including at minimum:
+  - app/main.py
+  - app/reporting.py
+  - scripts/<unified_format_script>.py (for example, scripts/format.py)
+  - Any new or updated configuration files that define formatting behavior (for example, pyproject.toml and/or config/formatting_settings.json)
+  - Any updates to run_tests.py if you refactored it
+- A concise textual summary that:
+  - Describes the role and purpose of each added or modified file.
+  - States the exact commands a developer should run to:
+    - Format the codebase
+    - Optionally check formatting only (if supported)
+    - Run the tests via run_tests.py
+    - Optionally collect and view coverage (if configured)
+- Ensure the response is completely self-contained: a user who copies the provided files into the described repository layout and runs the described commands should end up with the normalized formatting, a working unified formatting workflow, and passing tests.
+
+5. Constraints & Preferences
+- Do not change business semantics: numerical results, per-category aggregation, and JSON structure exposed by app.main.run must stay backward compatible.
+- Do not remove or fundamentally replace app/main.py, app/reporting.py, or run_tests.py; they may be refactored but must keep their public entry points and behavior contracts.
+- Use only widely adopted Python tooling libraries (pytest, coverage, black, isort, flake8, ruff, etc.) and avoid heavyweight or obscure dependencies.
+- Assume the code will run on Windows 10 or later with Python 3.8 or later.
+- The final solution must be single-turn executable: it should not rely on follow-up questions, clarification, or multi-step interaction.
+
+6. Quality Gates
+Before presenting the final answer, internally verify that:
+- All provided code snippets are syntactically valid Python and consistent with each other.
+- The public function app.main.run(date_str: str) still returns a JSON string with the same key structure and numeric values as the original baseline for a given date.
+- The described unified formatting script, when conceptually executed, would format the intended directories and respect the centralized configuration.
+- The described test command python run_tests.py is compatible with your updated run_tests.py implementation.
+- There are no instructions in your answer that require further interaction such as "ask me later" or "run this and then decide".
+
+Place the most critical compliance instructions here at the end: You must not change any business semantics of the reporting logic, you must preserve the public behavior and contract of app.main.run and run_tests.py, and you must design a single-turn, self-contained solution that a user can apply directly without additional dialogue.
