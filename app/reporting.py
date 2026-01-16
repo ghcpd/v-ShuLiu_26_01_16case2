@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import Dict, List
 
 
 # NOTE: This module is deliberately slightly inconsistent in
@@ -16,19 +16,19 @@ def _load_source_data(date) -> List[Dict[str, object]]:
     return [
         {"category": "A", "amount": 10.0, "date": date.isoformat()},
         {"category": "B", "amount": 20.5, "date": date.isoformat()},
-        {"category": "A", "amount":  5.5, "date": date.isoformat()},
+        {"category": "A", "amount": 5.5, "date": date.isoformat()},
     ]
 
 
 def build_daily_report(date):
-    rows=_load_source_data(date)
+    rows = _load_source_data(date)
     summary: Dict[str, float] = {}
     total = 0.0
-    for  row in rows:
+    for row in rows:
         cat = row["category"]
         amount = float(row["amount"])
         total += amount
-        summary[cat] = summary.get(cat,0.0)+amount
+        summary[cat] = summary.get(cat, 0.0) + amount
 
     return {
         "date": date.isoformat(),
