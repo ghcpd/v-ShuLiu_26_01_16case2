@@ -1,0 +1,134 @@
+1. Role & Objective
+You are an expert Python developer and tooling engineer. In a single response, you must refactor and standardize the code formatting workflow of a small Python reporting repository while strictly preserving existing business behavior and public interfaces.
+
+2. Inputs & Context
+- You are given a small but realistic Python repository under the root directory <TASK_ROOT>, implementing a daily reporting tool for an internal data team.
+- Current layout under <TASK_ROOT>:
+  - app/ (__init__.py, main.py, reporting.py)
+  - config/ (formatting_settings.json)
+  - scripts/ (format_all.py, legacy_format.py)
+  - tests/ (__init__.py, test_baseline_report.py)
+  - run_tests.py (unified test entry script)
+- Existing behavior and structure:
+  - app/main.py exposes a function run(date_str: str) -> str which returns a JSON report for a date in YYYY-MM-DD format and internally calls reporting.build_daily_report.
+  - app/reporting.py aggregates data by date and category; numeric behavior and aggregation logic are already correct, but spacing and quoting are inconsistent.
+  - config/formatting_settings.json currently sketches a "black" setup, but is not effectively wired into a workflow.
+  - scripts/format_all.py currently runs Black only on app/ and ignores config/, tests/, and scripts/.
+  - scripts/legacy_format.py only prints which files would be formatted and does not actually change them.
+  - tests/test_baseline_report.py checks total amount and JSON structure of the report.
+  - run_tests.py:
+    - is runnable from <TASK_ROOT> with the command: python run_tests.py
+    - prefers pytest when it can be imported, otherwise falls back to unittest
+    - discovers tests under tests/
+    - uses the process exit code: 0 means all tests passed, non-zero means failures or errors.
+- Business behavior and observable outputs are considered correct and must remain stable. The primary issues are inconsistent code style and formatting, and non-unified formatting scripts.
+
+3. Step-by-Step Instructions
+3.1. Analyze the existing repository
+- Treat the above description as the authoritative source of the existing repository layout and baseline behavior.
+- Infer any reasonable missing details (e.g., typical project structure and Python tooling defaults) where needed, but do not change the described public contracts or observable behaviors.
+
+3.2. Normalize and improve code formatting in app/
+- Reformat all Python code in app/main.py, app/reporting.py, and app/__init__.py to be consistent, readable, and idiomatic, using Black-style conventions (e.g., 88-character line length, standard spacing, import ordering compatible with Black/isort).
+- Standardize imports (e.g., one import per line where appropriate, logical grouping and ordering) while preserving import semantics.
+- Normalize spacing, quoting style (e.g., consistent use of double or single quotes), and line breaks.
+- You may add or improve docstrings and type hints where they clarify behavior, but must not change the external behavior of run or build_daily_report.
+- Do not modify any logic that affects the actual computed totals, per-category sums, or JSON schema.
+
+3.3. Define a single, unified formatting workflow
+- Design a single, coherent formatting workflow that covers the entire codebase (at least app/, scripts/, tests/, and run_tests.py) instead of only app/.
+- Introduce a unified formatting entry script under scripts/ (you may name it format.py or another clear, conventional name) that:
+  - Can be run from <TASK_ROOT> using: python scripts/<FORMAT_SCRIPT_NAME>.py
+  - Supports at least two modes:
+    - Format mode: actually apply formatting to the codebase.
+    - Check mode: verify formatting without modifying files (suitable for CI), returning a non-zero exit code on formatting violations.
+  - Runs Black as the primary formatter across all target directories.
+  - Optionally runs isort (or equivalent) before Black to normalize import ordering, configured to be compatible with Black.
+  - Prints clear console output showing which tools were run, on which paths, and whether formatting passed or failed.
+- Ensure that the unified formatting script:
+  - Is easy to understand for other developers.
+  - Is robust to missing tools (e.g., prints a clear error message if Black/isort is not installed and exits with a non-zero code in check mode).
+
+3.4. Integrate or migrate configuration
+- Introduce or update a central configuration file (e.g., pyproject.toml or equivalent) that defines consistent formatting and linting settings for Black and optionally isort and similar tools.
+- Reuse, migrate, or supersede the existing config/formatting_settings.json so that the old file is either:
+  - Clearly marked as deprecated and points to the new canonical configuration location; or
+  - Cleanly replaced, if appropriate, by the new central configuration without leaving confusion.
+- Ensure that Black (and isort, if used) honor this configuration when run through the unified formatting script.
+
+3.5. Unify or deprecate legacy formatting scripts
+- Adjust scripts/format_all.py so that it no longer implements its own partial formatting logic.
+  - Either:
+    - Make it a thin wrapper that delegates to the new unified formatting script, printing a clear deprecation notice; or
+    - Cleanly replace it while preserving backwards compatibility for existing users who may still run scripts/format_all.py.
+- Adjust scripts/legacy_format.py so that:
+  - It is clearly marked as a deprecated or legacy helper.
+  - If it remains, it should either:
+    - Delegate to the new unified formatting script in a non-destructive mode (e.g., check mode); or
+    - Be simplified to a minimal shim that points users to the new workflow.
+- Ensure that after your changes, there is one obvious, recommended way to format the repository, and any other formatting scripts clearly point to or wrap the new workflow.
+
+3.6. Preserve and verify business behavior
+- Ensure that the business semantics remain unchanged:
+  - For the same input date_str, app.main.run must continue to return a JSON string with the same structure, fields, totals, and per-category values.
+  - The aggregation logic in app/reporting.py (including totals and per-category sums) must remain numerically identical.
+- Keep the public entry points and signatures intact:
+  - app.main.run(date_str: str) -> str
+  - app.reporting.build_daily_report(date)
+- Maintain the contract of run_tests.py:
+  - It must be runnable from <TASK_ROOT> via python run_tests.py.
+  - It must prefer pytest if available, otherwise fall back to unittest.
+  - It must discover tests under tests/.
+  - It must use the process exit code where 0 means all tests passed and non-zero indicates failures or errors.
+- You may refactor run_tests.py internally for clarity or style, but you must not break its external contract or behavior.
+- If needed, minimally adjust or add tests under tests/ only to better protect existing behavior (e.g., verifying JSON fields, totals, and category breakdown), without changing the intended business semantics.
+
+3.7. Validation and self-check
+- Conceptually run or describe running the following commands from <TASK_ROOT> as part of the solution description (do not actually execute them, just ensure your solution would make them succeed):
+  - python run_tests.py
+  - python scripts/<FORMAT_SCRIPT_NAME>.py --check
+  - python scripts/<FORMAT_SCRIPT_NAME>.py
+- Confirm that:
+  - All tests under tests/ pass.
+  - The formatting check mode passes when the codebase is already formatted.
+  - The format mode can be run repeatedly without introducing spurious diffs once formatting is stable.
+
+4. Output Specification
+Your single response must include:
+- A concise explanation of the new formatting workflow and how it fits into the repository, covering:
+  - The role of the unified formatting script in scripts/.
+  - Which directories and files are formatted.
+  - How configuration is organized (e.g., pyproject.toml plus any remaining config/formatting_settings.json notes).
+- Clear instructions for developers on how to use the new workflow, including exact commands such as:
+  - python scripts/<FORMAT_SCRIPT_NAME>.py
+  - python scripts/<FORMAT_SCRIPT_NAME>.py --check
+  - python run_tests.py
+- A high-level description of the changes you would make to the key files (app/main.py, app/reporting.py, run_tests.py, scripts/format_all.py, scripts/legacy_format.py, config/formatting_settings.json and any new configuration file), focusing on behavior-preserving formatting, structural refactors, and configuration wiring, not on line-by-line diffs.
+- An explicit statement confirming that business logic, output JSON structure, totals, and per-category values are preserved.
+
+5. Constraints & Preferences
+- Do not change business semantics or observable outputs. Only structural or formatting changes are allowed, along with configuration and scripting improvements that do not alter business behavior.
+- Do not delete or completely rewrite core baseline files such as app/main.py, app/reporting.py, or run_tests.py. Refactor or reorganize them only to the extent that their public contracts and behavior remain compatible.
+- Target runtime environment:
+  - Windows 10 or later.
+  - Python 3.8 or later.
+- Dependencies:
+  - You may rely on common testing/tooling dependencies such as pytest, coverage, Black, isort, flake8, ruff, etc.
+  - Avoid heavyweight or obscure third-party libraries beyond these typical tooling dependencies.
+- The final design should provide a single, coherent, reproducible formatting workflow that is easy for developers to understand and run.
+- Do not assume multi-turn interaction. All reasoning, design, and explanation must be fully contained in a single response.
+
+6. Quality Gates
+- Ensure that, if implemented, the following checks would pass without modifications to business logic:
+  - All existing tests under tests/ continue to pass.
+  - Any newly added or refined tests that verify behavior are satisfied.
+  - Re-running the formatter on an already formatted codebase produces no further changes.
+- Explicitly verify in your reasoning and explanation that:
+  - The JSON output of app.main.run for a given date_str preserves the same structure, fields, total_amount value, and per-category breakdown as before.
+  - The unified formatting script covers all intended directories and uses configuration consistently.
+
+7. Critical Instructions (High Priority)
+- You must preserve business semantics and public interfaces exactly as described.
+- You must design a single, unified formatting workflow and entry script that covers app/, scripts/, tests/, and run_tests.py, using Black-compatible formatting and honoring centralized configuration.
+- You must treat python run_tests.py as the canonical unified test entry command and preserve its described behavior and exit-code contract.
+- You must provide a complete, self-contained, single-response solution with no reliance on follow-up questions or additional turns.

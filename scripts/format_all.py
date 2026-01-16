@@ -1,40 +1,32 @@
-"""Ad‑hoc formatting script.
+"""Legacy formatting script - DEPRECATED.
 
-This script is intentionally inconsistent and only formats a
-subset of files. It also mixes responsibilities (formatting
-and manual lint‑like checks). The maintenance task should
-introduce a cleaner, unified formatting entry point and
-remove duplicated or unclear behavior.
+This script is deprecated in favor of the unified formatting workflow.
+Please use scripts/format.py instead:
+
+    python scripts/format.py          # Format all Python files
+    python scripts/format.py --check  # Check formatting without changes
+
+This wrapper now delegates to the new format.py script for backward
+compatibility.
 """
 
-import os
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _run_black_on(path: Path) -> int:
-    try:
-        return subprocess.call(["black", str(path)])
-    except FileNotFoundError:  # pragma: no cover - depends on local env
-        print("black is not installed; skipping formatting")
-        return 0
-
-
 def main() -> int:
-    app_dir = ROOT / "app"
+    """Delegate to the new unified format script."""
+    print("=" * 60)
+    print("NOTE: format_all.py is deprecated.")
+    print("Please use 'python scripts/format.py' instead.")
+    print("=" * 60)
+    print()
 
-    # NOTE: This only formats the app directory and ignores
-    # tests or scripts. It also hardcodes the tool and does
-    # not honor configuration under config/.
-    if not app_dir.exists():
-        print("app directory not found", app_dir)
-        return 1
-
-    exit_code = _run_black_on(app_dir)
-    print("format_all.py finished with", exit_code)
-    return exit_code
+    format_script = ROOT / "scripts" / "format.py"
+    return subprocess.call([sys.executable, str(format_script)])
 
 
 if __name__ == "__main__":  # pragma: no cover
