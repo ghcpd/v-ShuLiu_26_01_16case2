@@ -1,12 +1,21 @@
-import datetime
+import json
 
 from app.main import run
 
 
-def test_run_generates_expected_total():
+def test_run_generates_expected_totals_and_categories():
     output = run("2024-01-01")
-    # We only check for a few key substrings to keep the
-    # baseline test simple but meaningful.
-    assert "\"total_amount\": 36.0" in output
-    assert "\"A\"" in output
-    assert "\"B\"" in output
+    data = json.loads(output)
+
+    assert data["date"] == "2024-01-01"
+    assert data["total_amount"] == 36.0
+    assert data["by_category"] == {"A": 15.5, "B": 20.5}
+
+
+def test_run_requires_date_str():
+    # Empty strings should raise to prevent ambiguous behavior.
+    try:
+        run("")
+    except ValueError:
+        return
+    assert False, "Expected ValueError for empty date_str"

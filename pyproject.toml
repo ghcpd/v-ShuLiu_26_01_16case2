@@ -1,0 +1,34 @@
+[tool.black]
+line-length = 88
+target-version = ["py38"]
+include = '\\.(py|pyi)$'
+exclude = '''
+(
+  /(
+      \.git
+    | \.mypy_cache
+    | \.pytest_cache
+    | \.tox
+    | \.venv
+    | venv
+    | build
+    | dist
+  )/
+)
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 88
+py_version = 38
+known_first_party = ["app", "scripts", "tests"]
+skip_glob = [".venv", "venv", "build", "dist"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py38"
+exclude = [".venv", "venv", "build", "dist"]
+
+[tool.ruff.lint]
+# Keep import sorting aligned with isort/black
+extend-select = ["I"]
